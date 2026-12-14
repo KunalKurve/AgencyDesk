@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -24,6 +25,17 @@ public class TaskService {
     public TaskService(TaskRepository taskRepository, ProjectRepository projectRepository) {
         this.taskRepository = taskRepository;
         this.projectRepository = projectRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Task> list(Membership membership, UUID projectId, Task.TaskStatus status,
+                           Task.TaskPriority priority, String titleSearch) {
+        if (membership == null || (membership.getRole() != MembershipRole.agency_admin
+                && membership.getRole() != MembershipRole.agency_member)) {
+            throw notFound();
+        }
+        return taskRepository.findVisibleByAgencyAndProject(membership.getAgencyId(), projectId,
+                membership.getRole(), membership.getUserId(), status, priority, titleSearch);
     }
 
     @Transactional

@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -20,6 +21,7 @@ import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -45,6 +47,16 @@ public class TaskController {
                 enumValue(body, "priority", Task.TaskPriority.class, Task.TaskPriority.medium),
                 nullableUuid(body, "assigneeUserId"), nullableInstant(body, "dueAt"),
                 booleanValue(body, "clientVisible", true));
+    }
+
+    @GetMapping("/projects/{projectId}/tasks")
+    public List<Task> list(@PathVariable UUID projectId,
+                           @RequestAttribute(value = AgencyMembershipFilter.MEMBERSHIP_ATTRIBUTE, required = false)
+                           Membership membership,
+                           @RequestParam(required = false) Task.TaskStatus status,
+                           @RequestParam(required = false) Task.TaskPriority priority,
+                           @RequestParam(name = "q", required = false) String titleSearch) {
+        return taskService.list(membership, projectId, status, priority, titleSearch);
     }
 
     @GetMapping("/tasks/{taskId}")

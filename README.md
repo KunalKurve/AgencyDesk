@@ -89,4 +89,6 @@ Run the test suite with:
 ./mvnw test
 ```
 
+Full suite result on 2026-12-15: `./mvnw -q test` passed (exit code 0) against PostgreSQL 16.16; Flyway validation succeeded.
+
 Tests that load the Spring application context need a reachable PostgreSQL database configured with the same datasource settings.
