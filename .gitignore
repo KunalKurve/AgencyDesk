@@ -31,3 +31,12 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Local environment and frontend artifacts
+.env
+node_modules/
+frontend/dist/
+
+# Uploaded data and macOS metadata
+data/
+.DS_Store
