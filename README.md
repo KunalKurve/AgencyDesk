@@ -1,0 +1,1 @@
+For local PostgreSQL, create the database with `createdb -O agencydesk agencydesk_spring` so the `agencydesk` app role can create tables in schema `public`.
