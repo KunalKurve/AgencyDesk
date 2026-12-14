@@ -34,7 +34,7 @@ public class SecurityConfig {
                         .authenticationEntryPoint((request, response, exception) ->
                                 response.sendError(HttpServletResponse.SC_UNAUTHORIZED))
                         .accessDeniedHandler((request, response, exception) ->
-                                response.sendError(HttpServletResponse.SC_NOT_FOUND)))
+                                response.setStatus(HttpServletResponse.SC_NOT_FOUND)))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.POST, "/auth/login", "/invites/*/accept").permitAll()
                         .requestMatchers(HttpMethod.POST, "/invites", "/invites/*/resend")

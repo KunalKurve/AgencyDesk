@@ -44,14 +44,14 @@ public class AgencyMembershipFilter extends OncePerRequestFilter {
         try {
             agencyId = UUID.fromString(agencyHeader);
         } catch (IllegalArgumentException exception) {
-            response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
 
         Membership membership = membershipRepository.findByUserIdAndAgencyId(userId, agencyId)
                 .orElse(null);
         if (membership == null) {
-            response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
 
