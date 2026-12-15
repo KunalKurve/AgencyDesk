@@ -4,9 +4,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 import dev.kunal.agencydeskspring.entity.Comment;
 import dev.kunal.agencydeskspring.entity.Membership;
 import dev.kunal.agencydeskspring.entity.Task;
+import dev.kunal.agencydeskspring.entity.TimeEntry;
 import dev.kunal.agencydeskspring.security.AgencyMembershipFilter;
 import dev.kunal.agencydeskspring.service.CommentService;
 import dev.kunal.agencydeskspring.service.TaskService;
+import dev.kunal.agencydeskspring.service.TimeEntryService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -32,10 +35,12 @@ public class TaskController {
 
     private final TaskService taskService;
     private final CommentService commentService;
+    private final TimeEntryService timeEntryService;
 
-    public TaskController(TaskService taskService, CommentService commentService) {
+    public TaskController(TaskService taskService, CommentService commentService, TimeEntryService timeEntryService) {
         this.taskService = taskService;
         this.commentService = commentService;
+        this.timeEntryService = timeEntryService;
     }
 
     @PostMapping("/projects/{projectId}/tasks")
@@ -83,6 +88,28 @@ public class TaskController {
         }
         return commentService.create(membership, taskId, commentBody.asText(),
                 booleanValue(body, "clientVisible", false));
+    }
+
+    @GetMapping("/tasks/{taskId}/time-entries")
+    public List<TimeEntry> listTimeEntries(@PathVariable UUID taskId,
+                                          @RequestAttribute(value = AgencyMembershipFilter.MEMBERSHIP_ATTRIBUTE,
+                                                  required = false) Membership membership) {
+        return timeEntryService.list(membership, taskId);
+    }
+
+    @PostMapping("/tasks/{taskId}/time-entries")
+    @ResponseStatus(HttpStatus.CREATED)
+    public TimeEntry createTimeEntry(@PathVariable UUID taskId,
+                                     @RequestAttribute(value = AgencyMembershipFilter.MEMBERSHIP_ATTRIBUTE,
+                                             required = false) Membership membership,
+                                     @RequestBody JsonNode body) {
+        requireObject(body);
+        JsonNode minutes = body.get("minutes");
+        if (minutes == null || !minutes.isIntegralNumber() || !minutes.canConvertToInt() || minutes.asInt() <= 0) {
+            throw badRequest();
+        }
+        return timeEntryService.create(membership, taskId, minutes.asInt(), nullableText(body, "note"),
+                requiredDate(body, "entryDate"));
     }
 
     @GetMapping("/tasks/{taskId}")
@@ -160,6 +187,18 @@ public class TaskController {
         }
         try {
             return Instant.parse(value);
+        } catch (DateTimeParseException exception) {
+            throw badRequest();
+        }
+    }
+
+    private LocalDate requiredDate(JsonNode body, String field) {
+        JsonNode value = body.get(field);
+        if (value == null || !value.isTextual()) {
+            throw badRequest();
+        }
+        try {
+            return LocalDate.parse(value.asText());
         } catch (DateTimeParseException exception) {
             throw badRequest();
         }
