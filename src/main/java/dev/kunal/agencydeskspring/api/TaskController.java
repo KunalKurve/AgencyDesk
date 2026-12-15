@@ -1,9 +1,11 @@
 package dev.kunal.agencydeskspring.api;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import dev.kunal.agencydeskspring.entity.Comment;
 import dev.kunal.agencydeskspring.entity.Membership;
 import dev.kunal.agencydeskspring.entity.Task;
 import dev.kunal.agencydeskspring.security.AgencyMembershipFilter;
+import dev.kunal.agencydeskspring.service.CommentService;
 import dev.kunal.agencydeskspring.service.TaskService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,9 +31,11 @@ import java.util.UUID;
 public class TaskController {
 
     private final TaskService taskService;
+    private final CommentService commentService;
 
-    public TaskController(TaskService taskService) {
+    public TaskController(TaskService taskService, CommentService commentService) {
         this.taskService = taskService;
+        this.commentService = commentService;
     }
 
     @PostMapping("/projects/{projectId}/tasks")
@@ -57,6 +61,28 @@ public class TaskController {
                            @RequestParam(required = false) Task.TaskPriority priority,
                            @RequestParam(name = "q", required = false) String titleSearch) {
         return taskService.list(membership, projectId, status, priority, titleSearch);
+    }
+
+    @GetMapping("/tasks/{taskId}/comments")
+    public List<Comment> listComments(@PathVariable UUID taskId,
+                                      @RequestAttribute(value = AgencyMembershipFilter.MEMBERSHIP_ATTRIBUTE,
+                                              required = false) Membership membership) {
+        return commentService.list(membership, taskId);
+    }
+
+    @PostMapping("/tasks/{taskId}/comments")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Comment createComment(@PathVariable UUID taskId,
+                                 @RequestAttribute(value = AgencyMembershipFilter.MEMBERSHIP_ATTRIBUTE,
+                                         required = false) Membership membership,
+                                 @RequestBody JsonNode body) {
+        requireObject(body);
+        JsonNode commentBody = body.get("body");
+        if (commentBody == null || !commentBody.isTextual() || commentBody.asText().isBlank()) {
+            throw badRequest();
+        }
+        return commentService.create(membership, taskId, commentBody.asText(),
+                booleanValue(body, "clientVisible", false));
     }
 
     @GetMapping("/tasks/{taskId}")
