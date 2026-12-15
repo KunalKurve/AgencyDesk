@@ -2,14 +2,22 @@ package dev.kunal.agencydeskspring.api;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import dev.kunal.agencydeskspring.entity.Comment;
+import dev.kunal.agencydeskspring.entity.FileAttachment;
 import dev.kunal.agencydeskspring.entity.Membership;
 import dev.kunal.agencydeskspring.entity.Task;
 import dev.kunal.agencydeskspring.entity.TimeEntry;
 import dev.kunal.agencydeskspring.security.AgencyMembershipFilter;
 import dev.kunal.agencydeskspring.service.CommentService;
+import dev.kunal.agencydeskspring.service.FileAttachmentService;
 import dev.kunal.agencydeskspring.service.TaskService;
 import dev.kunal.agencydeskspring.service.TimeEntryService;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,10 +25,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -36,11 +47,14 @@ public class TaskController {
     private final TaskService taskService;
     private final CommentService commentService;
     private final TimeEntryService timeEntryService;
+    private final FileAttachmentService fileAttachmentService;
 
-    public TaskController(TaskService taskService, CommentService commentService, TimeEntryService timeEntryService) {
+    public TaskController(TaskService taskService, CommentService commentService, TimeEntryService timeEntryService,
+                          FileAttachmentService fileAttachmentService) {
         this.taskService = taskService;
         this.commentService = commentService;
         this.timeEntryService = timeEntryService;
+        this.fileAttachmentService = fileAttachmentService;
     }
 
     @PostMapping("/projects/{projectId}/tasks")
@@ -110,6 +124,60 @@ public class TaskController {
         }
         return timeEntryService.create(membership, taskId, minutes.asInt(), nullableText(body, "note"),
                 requiredDate(body, "entryDate"));
+    }
+
+    @PostMapping(path = "/tasks/{taskId}/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public FileAttachment uploadFile(@PathVariable UUID taskId,
+                                     @RequestAttribute(value = AgencyMembershipFilter.MEMBERSHIP_ATTRIBUTE,
+                                             required = false) Membership membership,
+                                     @RequestPart("file") MultipartFile file,
+                                     @RequestParam(name = "clientVisible", defaultValue = "false")
+                                     boolean clientVisible) {
+        return fileAttachmentService.upload(membership, taskId, file, clientVisible);
+    }
+
+    @GetMapping("/tasks/{taskId}/files")
+    public List<FileAttachment> listFiles(@PathVariable UUID taskId,
+                                          @RequestAttribute(value = AgencyMembershipFilter.MEMBERSHIP_ATTRIBUTE,
+                                                  required = false) Membership membership) {
+        return fileAttachmentService.list(membership, taskId);
+    }
+
+    @GetMapping("/files/{fileId}/download")
+    public ResponseEntity<Resource> downloadFile(
+            @PathVariable UUID fileId,
+            @RequestAttribute(value = AgencyMembershipFilter.MEMBERSHIP_ATTRIBUTE, required = false)
+            Membership membership) {
+        FileAttachmentService.Download download = fileAttachmentService.download(membership, fileId);
+        FileAttachment attachment = download.attachment();
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(attachment.getContentType()))
+                .contentLength(attachment.getSizeBytes())
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(attachment.getFilename(), StandardCharsets.UTF_8)
+                        .build()
+                        .toString())
+                .body(new FileSystemResource(download.path()));
+    }
+
+    @PostMapping("/files/{fileId}/approval")
+    public FileAttachment approveFile(
+            @PathVariable UUID fileId,
+            @RequestAttribute(value = AgencyMembershipFilter.MEMBERSHIP_ATTRIBUTE, required = false)
+            Membership membership,
+            @RequestBody JsonNode body) {
+        requireObject(body);
+        JsonNode status = body.get("status");
+        if (status == null || !status.isTextual()) {
+            throw badRequest();
+        }
+        FileAttachment.ApprovalStatus approvalStatus = switch (status.asText()) {
+            case "approved" -> FileAttachment.ApprovalStatus.approved;
+            case "changes_requested" -> FileAttachment.ApprovalStatus.changes_requested;
+            default -> throw badRequest();
+        };
+        return fileAttachmentService.approve(membership, fileId, approvalStatus);
     }
 
     @GetMapping("/tasks/{taskId}")
