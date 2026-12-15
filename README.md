@@ -80,9 +80,22 @@ The application listens on port `8080` by default. Except for login and invite a
 | `POST` | `/invites/{token}/accept` | Public; accept an invite. |
 | `GET` | `/projects` | Agency-scoped; admins see all agency projects, members see their assigned projects. |
 | `POST` | `/projects` | Agency admins only; create a project. |
+| `GET` | `/projects/{projectId}/tasks` | Agency-scoped; list visible tasks, optionally filtered by status, priority, or title search. |
 | `POST` | `/projects/{projectId}/tasks` | Agency-scoped; create a task in a project. |
 | `GET` | `/tasks/{taskId}` | Agency-scoped; retrieve a task. |
 | `PATCH` | `/tasks/{taskId}` | Agency-scoped; update task fields. |
+| `GET` | `/tasks/{taskId}/comments` | List comments; clients see only client-visible comments on tasks they can access. |
+| `POST` | `/tasks/{taskId}/comments` | Post a comment on a task the caller can access. |
+| `GET` | `/tasks/{taskId}/time-entries` | Agency staff only; list a task’s time entries. |
+| `POST` | `/tasks/{taskId}/time-entries` | Agency staff only; log minutes, note, and entry date. |
+| `GET` | `/tasks/{taskId}/files` | List task files; clients see only client-visible files. |
+| `POST` | `/tasks/{taskId}/files` | Agency staff only; upload a task file. |
+| `GET` | `/files/{fileId}/download` | Download a file visible to the caller. |
+| `POST` | `/files/{fileId}/approval` | Client users only; approve a visible file or request changes. |
+| `POST` | `/projects/{projectId}/members/{userId}` | Agency admins only; add an agency member to a project. |
+| `DELETE` | `/projects/{projectId}/members/{userId}` | Agency admins only; remove a project member. |
+| `GET` | `/projects/{projectId}/dashboard` | Agency-scoped; return viewer-visible task counts and hours. |
+| `GET` | `/projects/{projectId}/hours` | Agency-scoped; return the project’s viewer-scoped hours total. |
 
 Missing agency membership, cross-agency resources, and disallowed role access are intentionally reported as `404 Not Found` rather than `403 Forbidden`.
 

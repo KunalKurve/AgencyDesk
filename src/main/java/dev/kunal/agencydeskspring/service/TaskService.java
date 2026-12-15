@@ -2,7 +2,6 @@ package dev.kunal.agencydeskspring.service;
 
 import dev.kunal.agencydeskspring.entity.Membership;
 import dev.kunal.agencydeskspring.entity.MembershipRole;
-import dev.kunal.agencydeskspring.entity.Project;
 import dev.kunal.agencydeskspring.entity.Task;
 import dev.kunal.agencydeskspring.repository.ProjectRepository;
 import dev.kunal.agencydeskspring.repository.TaskRepository;
@@ -45,10 +44,13 @@ public class TaskService {
             throw notFound();
         }
 
-        Project project = projectRepository.findById(projectId).orElseThrow(this::notFound);
-        if (!project.getAgencyId().equals(membership.getAgencyId())) {
-            throw notFound();
-        }
+        boolean agencyAdmin = membership.getRole() == MembershipRole.agency_admin;
+        projectRepository.findVisibleByAgencyAndMembership(
+                        membership.getAgencyId(), membership.getUserId(), agencyAdmin)
+                .stream()
+                .filter(candidate -> candidate.getId().equals(projectId))
+                .findFirst()
+                .orElseThrow(this::notFound);
 
         Task task = new Task(membership.getAgencyId(), projectId, assigneeUserId, title, description,
                 status, priority, clientVisible, dueAt);
@@ -69,7 +71,10 @@ public class TaskService {
 
     @Transactional
     public Task patch(Membership membership, UUID taskId, Map<String, Object> updates) {
-        Task task = findInAgency(membership, taskId);
+        if (membership == null || membership.getRole() == MembershipRole.client_user) {
+            throw notFound();
+        }
+        Task task = get(membership, taskId);
         updates.forEach((field, value) -> {
             switch (field) {
                 case "title" -> task.updateTitle((String) value);
@@ -83,14 +88,6 @@ public class TaskService {
             }
         });
         return task;
-    }
-
-    private Task findInAgency(Membership membership, UUID taskId) {
-        if (membership == null || membership.getRole() == MembershipRole.client_user) {
-            throw notFound();
-        }
-        return taskRepository.findByIdAndAgencyId(taskId, membership.getAgencyId())
-                .orElseThrow(this::notFound);
     }
 
     private void requireTaskReader(Membership membership) {
