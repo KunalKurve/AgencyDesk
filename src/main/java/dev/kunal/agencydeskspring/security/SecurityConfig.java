@@ -36,6 +36,7 @@ public class SecurityConfig {
                         .accessDeniedHandler((request, response, exception) ->
                                 response.setStatus(HttpServletResponse.SC_NOT_FOUND)))
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers(HttpMethod.GET, "/", "/index.html").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/login", "/invites/*/accept").permitAll()
                         .requestMatchers(HttpMethod.POST, "/invites", "/invites/*/resend")
                         .access(membershipRequired)

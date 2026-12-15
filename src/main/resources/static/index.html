@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AgencyDesk</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            color: #17233b;
+            background: #f3f6fb;
+            font-synthesis: none;
+        }
+
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; }
+        button, input, select { font: inherit; }
+        button { cursor: pointer; }
+        .shell { min-height: 100vh; }
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 1rem clamp(1rem, 4vw, 3rem);
+            color: #fff;
+            background: #17233b;
+        }
+        .brand { display: flex; align-items: center; gap: .75rem; font-size: 1.1rem; font-weight: 750; }
+        .brand-mark {
+            display: grid;
+            width: 2rem;
+            height: 2rem;
+            place-items: center;
+            border-radius: .65rem;
+            color: #17233b;
+            background: #9ce4d0;
+            font-weight: 900;
+        }
+        .topbar-actions { display: flex; align-items: center; gap: .75rem; }
+        .topbar select { min-width: 13rem; }
+        main { width: min(1180px, calc(100% - 2rem)); margin: 2rem auto 4rem; }
+        .intro { margin-bottom: 1.5rem; }
+        h1 { margin: 0 0 .4rem; font-size: clamp(1.7rem, 4vw, 2.3rem); letter-spacing: -.04em; }
+        h2 { margin: 0; font-size: 1.15rem; }
+        h3 { margin: 0; font-size: 1rem; }
+        p { color: #65718a; line-height: 1.55; }
+        .eyebrow { margin: 0 0 .35rem; color: #14866b; font-size: .75rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+        .layout { display: grid; grid-template-columns: minmax(210px, 280px) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+        .panel, .task-card, .login-card {
+            border: 1px solid #e1e7f0;
+            border-radius: 1rem;
+            background: #fff;
+            box-shadow: 0 10px 28px rgb(22 39 70 / 5%);
+        }
+        .panel { padding: 1.15rem; }
+        .project-list { display: grid; gap: .55rem; margin-top: 1rem; }
+        .project-item {
+            width: 100%;
+            padding: .8rem;
+            border: 1px solid transparent;
+            border-radius: .75rem;
+            color: #34415b;
+            background: #f6f8fc;
+            text-align: left;
+        }
+        .project-item:hover, .project-item.active { border-color: #9ce4d0; background: #effbf7; }
+        .project-item strong, .project-item span { display: block; }
+        .project-item span { margin-top: .25rem; color: #738099; font-size: .8rem; }
+        .content-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin: .2rem 0 1rem; }
+        .task-list { display: grid; gap: .9rem; }
+        .task-card { padding: 1.1rem; }
+        .task-title-row { display: flex; justify-content: space-between; gap: 1rem; }
+        .task-title-row h3 { overflow-wrap: anywhere; }
+        .badges { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .7rem; }
+        .badge { padding: .28rem .55rem; border-radius: 99px; color: #46536b; background: #edf1f7; font-size: .73rem; font-weight: 750; }
+        .badge.status { color: #17684f; background: #e5f7ef; }
+        .badge.priority { color: #754d11; background: #fff3d8; }
+        .task-description { margin: .7rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+        .task-meta { color: #7a8497; font-size: .8rem; }
+        .task-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .8rem; margin-top: 1rem; }
+        .subpanel { padding: .85rem; border: 1px solid #e8edf4; border-radius: .75rem; background: #fbfcfe; }
+        .subpanel h4 { margin: 0 0 .7rem; font-size: .86rem; }
+        .form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+        label { display: grid; gap: .35rem; color: #53617a; font-size: .78rem; font-weight: 700; }
+        input, select {
+            width: 100%;
+            min-height: 2.55rem;
+            padding: .6rem .7rem;
+            border: 1px solid #d6deea;
+            border-radius: .6rem;
+            outline: none;
+            color: #17233b;
+            background: #fff;
+        }
+        input:focus, select:focus { border-color: #43b89a; box-shadow: 0 0 0 3px rgb(67 184 154 / 15%); }
+        .wide { grid-column: 1 / -1; }
+        .button {
+            min-height: 2.55rem;
+            padding: .6rem .9rem;
+            border: 0;
+            border-radius: .65rem;
+            color: #fff;
+            background: #16785f;
+            font-weight: 750;
+        }
+        .button:hover { background: #10644f; }
+        .button.secondary { color: #34415b; background: #e9eef6; }
+        .button.secondary:hover { background: #dce4ef; }
+        .button.small { min-height: 2.1rem; padding: .4rem .7rem; font-size: .8rem; }
+        .file-row { display: flex; align-items: center; justify-content: space-between; gap: .7rem; padding: .55rem 0; border-top: 1px solid #edf0f5; }
+        .file-row:first-of-type { border-top: 0; }
+        .file-name { min-width: 0; overflow-wrap: anywhere; font-size: .82rem; font-weight: 650; }
+        .empty { padding: 1.5rem; border: 1px dashed #cbd5e3; border-radius: .85rem; color: #718099; background: #fff; text-align: center; }
+        .notice { margin: 0 0 1rem; padding: .75rem .9rem; border-radius: .7rem; color: #235541; background: #e7f7ef; }
+        .notice.error { color: #8c3232; background: #fff0ef; }
+        .login-wrap { display: grid; min-height: 100vh; place-items: center; padding: 1rem; background: radial-gradient(circle at 20% 20%, #d7f5eb, transparent 35%), #f3f6fb; }
+        .login-card { width: min(430px, 100%); padding: clamp(1.4rem, 5vw, 2.2rem); }
+        .login-card .brand { margin-bottom: 2rem; color: #17233b; }
+        .login-card form { display: grid; gap: 1rem; margin-top: 1.4rem; }
+        .muted { color: #7a8497; font-size: .82rem; }
+        @media (max-width: 760px) {
+            .topbar { align-items: flex-start; flex-direction: column; }
+            .topbar-actions { width: 100%; }
+            .topbar select { flex: 1; min-width: 0; }
+            .layout { grid-template-columns: 1fr; }
+            .project-list { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+            .content-head { flex-direction: column; }
+        }
+        @media (max-width: 430px) {
+            .form-row { grid-template-columns: 1fr; }
+            .wide { grid-column: auto; }
+            .task-title-row { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+    const app = document.querySelector("#app");
+    const state = {
+        token: null,
+        agencies: [],
+        agencyId: "",
+        projects: [],
+        projectId: "",
+        tasks: [],
+        filesByTask: {},
+        loading: false,
+        notice: "",
+        noticeIsError: false
+    };
+
+    function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, character => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[character]);
+    }
+
+    function selectedAgency() {
+        return state.agencies.find(agency => agency.agencyId === state.agencyId);
+    }
+
+    function isClient() {
+        return selectedAgency()?.role === "client_user";
+    }
+
+    function readable(value) {
+        return String(value ?? "").replaceAll("_", " ").replace(/\b\w/g, character => character.toUpperCase());
+    }
+
+    function localDateToday() {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    }
+
+    async function request(path, options = {}) {
+        const headers = new Headers({ Accept: "application/json" });
+        if (state.token) headers.set("Authorization", `Bearer ${state.token}`);
+        if (options.agency !== false && state.agencyId) headers.set("X-Agency-Id", state.agencyId);
+        let body;
+        if (options.body !== undefined) {
+            headers.set("Content-Type", "application/json");
+            body = JSON.stringify(options.body);
+        }
+        const response = await fetch(path, { method: options.method || "GET", headers, body });
+        if (response.status === 204) return null;
+        const text = await response.text();
+        let payload = null;
+        try { payload = text ? JSON.parse(text) : null; } catch { payload = text; }
+        if (!response.ok) {
+            if (response.status === 401) {
+                state.token = null;
+                state.agencies = [];
+                state.agencyId = "";
+            }
+            throw new Error(payload?.message || payload?.error || `Request failed (${response.status})`);
+        }
+        return payload;
+    }
+
+    function showNotice(message, isError = false) {
+        state.notice = message;
+        state.noticeIsError = isError;
+        const notice = document.querySelector("#notice");
+        if (notice) {
+            notice.textContent = message;
+            notice.className = `notice${isError ? " error" : ""}`;
+            notice.hidden = !message;
+        }
+    }
+
+    function render() {
+        if (!state.token) {
+            app.innerHTML = `
+                <main class="login-wrap">
+                    <section class="login-card" aria-labelledby="login-title">
+                        <div class="brand"><span class="brand-mark">A</span><span>AgencyDesk</span></div>
+                        <p class="eyebrow">Workspace access</p>
+                        <h1 id="login-title">Welcome back</h1>
+                        <p>Sign in to view your agency projects and task work.</p>
+                        ${state.notice ? `<div class="notice${state.noticeIsError ? " error" : ""}" role="alert">${escapeHtml(state.notice)}</div>` : ""}
+                        <form id="login-form">
+                            <label>Email<input name="email" type="email" autocomplete="username" required></label>
+                            <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+                            <button class="button" type="submit">Sign in</button>
+                        </form>
+                    </section>
+                </main>`;
+            return;
+        }
+
+        const agency = selectedAgency();
+        const project = state.projects.find(item => item.id === state.projectId);
+        app.innerHTML = `
+            <div class="shell">
+                <header class="topbar">
+                    <div class="brand"><span class="brand-mark">A</span><span>AgencyDesk</span></div>
+                    <div class="topbar-actions">
+                        <label class="muted" for="agency-select" style="color:#cbd5e3">Agency</label>
+                        <select id="agency-select" aria-label="Switch agency">
+                            ${state.agencies.map(item => `<option value="${escapeHtml(item.agencyId)}" ${item.agencyId === state.agencyId ? "selected" : ""}>${escapeHtml(item.agencyName)} · ${escapeHtml(readable(item.role))}</option>`).join("")}
+                        </select>
+                        <button class="button secondary small" type="button" data-action="logout">Sign out</button>
+                    </div>
+                </header>
+                <main>
+                    <div id="notice" class="notice${state.noticeIsError ? " error" : ""}" role="status" ${state.notice ? "" : "hidden"}>${escapeHtml(state.notice)}</div>
+                    <section class="intro">
+                        <p class="eyebrow">${escapeHtml(agency?.agencyName || "Workspace")}</p>
+                        <h1>Your work, in one place</h1>
+                        <p>Browse projects and tasks, log time, and review client-visible files.</p>
+                    </section>
+                    <div class="layout">
+                        <aside class="panel" aria-labelledby="projects-title">
+                            <h2 id="projects-title">Projects</h2>
+                            <div class="project-list">
+                                ${state.projects.map(item => `
+                                    <button class="project-item${item.id === state.projectId ? " active" : ""}" type="button" data-action="select-project" data-project-id="${escapeHtml(item.id)}">
+                                        <strong>${escapeHtml(item.name)}</strong>
+                                        <span>${escapeHtml(readable(item.status))}</span>
+                                    </button>`).join("")}
+                                ${!state.loading && state.projects.length === 0 ? `<div class="muted">No projects are available in this agency.</div>` : ""}
+                                ${state.loading && state.projects.length === 0 ? `<div class="muted">Loading projects…</div>` : ""}
+                            </div>
+                        </aside>
+                        <section aria-labelledby="tasks-title">
+                            <div class="content-head">
+                                <div>
+                                    <p class="eyebrow">${escapeHtml(agency?.role ? readable(agency.role) : "")}</p>
+                                    <h2 id="tasks-title">${escapeHtml(project?.name || "Tasks")}</h2>
+                                </div>
+                                ${project ? `<span class="badge">${escapeHtml(readable(project.status))}</span>` : ""}
+                            </div>
+                            <div class="task-list">
+                                ${state.loading ? `<div class="empty">Loading tasks…</div>` : ""}
+                                ${!state.loading && !project ? `<div class="empty">Choose a project to see its tasks.</div>` : ""}
+                                ${!state.loading && project && state.tasks.length === 0 ? `<div class="empty">No tasks are visible in this project.</div>` : ""}
+                                ${state.tasks.map(task => renderTask(task)).join("")}
+                            </div>
+                        </section>
+                    </div>
+                </main>
+            </div>`;
+    }
+
+    function renderTask(task) {
+        const files = state.filesByTask[task.id] || [];
+        const filesPanel = isClient() ? `
+            <section class="subpanel" aria-label="Client-visible files">
+                <h4>Files for review</h4>
+                ${files.length ? files.map(file => `
+                    <div class="file-row">
+                        <span class="file-name">${escapeHtml(file.filename)} <span class="muted">· ${escapeHtml(readable(file.approvalStatus))}</span></span>
+                        <button class="button small" type="button" data-action="approve-file" data-file-id="${escapeHtml(file.id)}">Approve</button>
+                    </div>`).join("") : `<p class="muted">No client-visible files.</p>`}
+            </section>` : "";
+        const timePanel = !isClient() ? `
+            <form class="subpanel time-form" data-task-id="${escapeHtml(task.id)}">
+                <h4>Log time</h4>
+                <div class="form-row">
+                    <label>Minutes<input name="minutes" type="number" min="1" step="1" required></label>
+                    <label>Entry date<input name="entryDate" type="date" value="${localDateToday()}" required></label>
+                    <label class="wide">Note<input name="note" type="text" maxlength="500" placeholder="What did you work on?"></label>
+                    <button class="button wide" type="submit">Save time entry</button>
+                </div>
+            </form>` : "";
+        return `
+            <article class="task-card">
+                <div class="task-title-row">
+                    <h3>${escapeHtml(task.title)}</h3>
+                    <div class="badges">
+                        <span class="badge status">${escapeHtml(readable(task.status))}</span>
+                        <span class="badge priority">${escapeHtml(readable(task.priority))} priority</span>
+                    </div>
+                </div>
+                ${task.description ? `<p class="task-description">${escapeHtml(task.description)}</p>` : ""}
+                <div class="task-meta">${task.dueAt ? `Due ${escapeHtml(new Date(task.dueAt).toLocaleDateString())}` : "No due date"}</div>
+                ${(timePanel || filesPanel) ? `<div class="task-actions">${timePanel}${filesPanel}</div>` : ""}
+            </article>`;
+    }
+
+    async function loadAgencies() {
+        state.agencies = await request("/auth/me", { agency: false });
+        if (!state.agencies.some(item => item.agencyId === state.agencyId)) {
+            state.agencyId = state.agencies[0]?.agencyId || "";
+        }
+        if (state.agencyId) await loadProjects();
+        else render();
+    }
+
+    async function loadProjects() {
+        state.loading = true;
+        state.projects = [];
+        state.tasks = [];
+        state.projectId = "";
+        render();
+        try {
+            state.projects = await request("/projects");
+            if (!state.projects.some(item => item.id === state.projectId)) {
+                state.projectId = state.projects[0]?.id || "";
+            }
+            if (state.projectId) await loadTasks();
+            else {
+                state.loading = false;
+                render();
+            }
+        } catch (error) {
+            state.loading = false;
+            showNotice(error.message, true);
+            render();
+        }
+    }
+
+    async function loadTasks() {
+        state.loading = true;
+        state.tasks = [];
+        state.filesByTask = {};
+        render();
+        try {
+            state.tasks = await request(`/projects/${encodeURIComponent(state.projectId)}/tasks`);
+            if (isClient()) {
+                const fileResults = await Promise.all(state.tasks.map(async task => {
+                    try {
+                        return [task.id, await request(`/tasks/${encodeURIComponent(task.id)}/files`)];
+                    } catch {
+                        return [task.id, []];
+                    }
+                }));
+                state.filesByTask = Object.fromEntries(fileResults);
+            }
+            state.loading = false;
+            render();
+        } catch (error) {
+            state.loading = false;
+            showNotice(error.message, true);
+            render();
+        }
+    }
+
+    app.addEventListener("submit", async event => {
+        const form = event.target;
+        if (form.id === "login-form") {
+            event.preventDefault();
+            const values = new FormData(form);
+            try {
+                const result = await request("/auth/login", {
+                    method: "POST",
+                    agency: false,
+                    body: { email: values.get("email"), password: values.get("password") }
+                });
+                state.token = result.token;
+                state.notice = "";
+                await loadAgencies();
+            } catch (error) {
+                showNotice(error.message, true);
+                render();
+            }
+            return;
+        }
+        if (form.matches(".time-form")) {
+            event.preventDefault();
+            const values = new FormData(form);
+            const taskId = form.dataset.taskId;
+            try {
+                await request(`/tasks/${encodeURIComponent(taskId)}/time-entries`, {
+                    method: "POST",
+                    body: {
+                        minutes: Number(values.get("minutes")),
+                        note: values.get("note") || null,
+                        entryDate: values.get("entryDate")
+                    }
+                });
+                showNotice("Time entry saved.");
+                form.reset();
+                form.querySelector('[name="entryDate"]').value = localDateToday();
+            } catch (error) {
+                showNotice(error.message, true);
+            }
+        }
+    });
+
+    app.addEventListener("change", async event => {
+        if (event.target.id === "agency-select") {
+            state.agencyId = event.target.value;
+            state.notice = "";
+            await loadProjects();
+        }
+    });
+
+    app.addEventListener("click", async event => {
+        const button = event.target.closest("[data-action]");
+        if (!button) return;
+        if (button.dataset.action === "logout") {
+            Object.assign(state, { token: null, agencies: [], agencyId: "", projects: [], projectId: "", tasks: [], filesByTask: {}, notice: "" });
+            render();
+        } else if (button.dataset.action === "select-project") {
+            if (state.projectId !== button.dataset.projectId) {
+                state.projectId = button.dataset.projectId;
+                await loadTasks();
+            }
+        } else if (button.dataset.action === "approve-file" && isClient()) {
+            button.disabled = true;
+            try {
+                await request(`/files/${encodeURIComponent(button.dataset.fileId)}/approval`, {
+                    method: "POST",
+                    body: { status: "approved" }
+                });
+                showNotice("File approved.");
+                await loadTasks();
+            } catch (error) {
+                showNotice(error.message, true);
+                button.disabled = false;
+            }
+        }
+    });
+
+    render();
+</script>
+</body>
+</html>
