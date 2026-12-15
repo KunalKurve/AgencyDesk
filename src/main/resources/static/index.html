@@ -83,7 +83,15 @@
         .badge.status { color: #17684f; background: #e5f7ef; }
         .badge.priority { color: #754d11; background: #fff3d8; }
         .task-description { margin: .7rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-        .task-meta { color: #7a8497; font-size: .8rem; }
+        .task-meta { margin-bottom: .5rem; color: #7a8497; font-size: .8rem; }
+        .comment-list { display: grid; gap: .6rem; margin: .8rem 0; }
+        .comment-item { padding: .7rem; border: 1px solid #e8edf4; border-radius: .65rem; background: #fff; }
+        .comment-item p { margin: .4rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+        .comment-meta { color: #7a8497; font-size: .75rem; }
+        .comment-form { display: grid; gap: .6rem; }
+        .comment-form textarea { width: 100%; min-height: 5rem; padding: .6rem .7rem; border: 1px solid #d6deea; border-radius: .6rem; font: inherit; }
+        .visibility-option { display: flex; align-items: center; gap: .5rem; }
+        .visibility-option input { width: auto; min-height: unset; padding: 0; }
         .task-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .8rem; margin-top: 1rem; }
         .subpanel { padding: .85rem; border: 1px solid #e8edf4; border-radius: .75rem; background: #fbfcfe; }
         .subpanel h4 { margin: 0 0 .7rem; font-size: .86rem; }
@@ -159,6 +167,10 @@
         projects: [],
         projectId: "",
         tasks: [],
+        selectedTaskId: "",
+        comments: [],
+        commentsLoading: false,
+        commentsError: "",
         dashboard: null,
         dashboardLoading: false,
         dashboardError: "",
@@ -373,8 +385,30 @@
                 </div>
                 ${task.description ? `<p class="task-description">${escapeHtml(task.description)}</p>` : ""}
                 <div class="task-meta">${task.dueAt ? `Due ${escapeHtml(new Date(task.dueAt).toLocaleDateString())}` : "No due date"}</div>
+                <button class="button secondary small" type="button" data-action="select-task-comments" data-task-id="${escapeHtml(task.id)}">${state.selectedTaskId === task.id ? "Hide comments" : "Comments"}</button>
                 ${(timePanel || filesPanel) ? `<div class="task-actions">${timePanel}${filesPanel}</div>` : ""}
+                ${state.selectedTaskId === task.id ? renderComments(task) : ""}
             </article>`;
+    }
+
+    function renderComments(task) {
+        return `
+            <section class="subpanel" aria-label="Comments for ${escapeHtml(task.title)}">
+                <h4>Comments</h4>
+                ${state.commentsLoading ? `<p class="muted">Loading comments…</p>` : state.commentsError ? `<p class="notice error">${escapeHtml(state.commentsError)}</p>` : state.comments.length ? `
+                    <div class="comment-list">
+                        ${state.comments.map(comment => `
+                            <article class="comment-item">
+                                <span class="comment-meta">${escapeHtml(new Date(comment.createdAt).toLocaleString())}${!isClient() ? ` · ${comment.clientVisible ? "Visible to client" : "Internal"}` : ""}</span>
+                                <p>${escapeHtml(comment.body)}</p>
+                            </article>`).join("")}
+                    </div>` : `<p class="muted">No comments yet.</p>`}
+                <form class="comment-form" data-task-id="${escapeHtml(task.id)}">
+                    <label>Write a comment<textarea name="body" rows="3" maxlength="5000" required></textarea></label>
+                    ${!isClient() ? `<label class="visibility-option"><input name="clientVisible" type="checkbox"> Visible to client</label>` : ""}
+                    <button class="button small" type="submit">Post comment</button>
+                </form>
+            </section>`;
     }
 
     async function loadAgencies() {
@@ -390,6 +424,10 @@
         state.loading = true;
         state.projects = [];
         state.tasks = [];
+        state.selectedTaskId = "";
+        state.comments = [];
+        state.commentsLoading = false;
+        state.commentsError = "";
         state.projectId = "";
         state.dashboard = null;
         state.dashboardLoading = false;
@@ -416,6 +454,10 @@
         const projectId = state.projectId;
         state.loading = true;
         state.tasks = [];
+        state.selectedTaskId = "";
+        state.comments = [];
+        state.commentsLoading = false;
+        state.commentsError = "";
         state.dashboard = null;
         state.dashboardLoading = Boolean(projectId);
         state.dashboardError = "";
@@ -461,6 +503,25 @@
         }
     }
 
+    async function loadComments(taskId) {
+        const agencyId = state.agencyId;
+        state.comments = [];
+        state.commentsLoading = true;
+        state.commentsError = "";
+        render();
+        try {
+            const comments = await request(`/tasks/${encodeURIComponent(taskId)}/comments`);
+            if (state.selectedTaskId === taskId && state.agencyId === agencyId) state.comments = comments;
+        } catch (error) {
+            if (state.selectedTaskId === taskId && state.agencyId === agencyId) state.commentsError = error.message;
+        } finally {
+            if (state.selectedTaskId === taskId && state.agencyId === agencyId) {
+                state.commentsLoading = false;
+                render();
+            }
+        }
+    }
+
     app.addEventListener("submit", async event => {
         const form = event.target;
         if (form.id === "login-form") {
@@ -501,6 +562,30 @@
             } catch (error) {
                 showNotice(error.message, true);
             }
+            return;
+        }
+        if (form.matches(".comment-form")) {
+            event.preventDefault();
+            const values = new FormData(form);
+            const taskId = form.dataset.taskId;
+            const agencyId = state.agencyId;
+            try {
+                await request(`/tasks/${encodeURIComponent(taskId)}/comments`, {
+                    method: "POST",
+                    body: {
+                        body: values.get("body"),
+                        clientVisible: isClient() || values.get("clientVisible") === "on"
+                    }
+                });
+                if (state.selectedTaskId === taskId && state.agencyId === agencyId) {
+                    showNotice("Comment posted.");
+                    await loadComments(taskId);
+                }
+            } catch (error) {
+                if (state.selectedTaskId === taskId && state.agencyId === agencyId) {
+                    showNotice(error.message, true);
+                }
+            }
         }
     });
 
@@ -527,6 +612,17 @@
             if (state.projectId !== button.dataset.projectId) {
                 state.projectId = button.dataset.projectId;
                 await loadTasks();
+            }
+        } else if (button.dataset.action === "select-task-comments") {
+            if (state.selectedTaskId === button.dataset.taskId) {
+                state.selectedTaskId = "";
+                state.comments = [];
+                state.commentsLoading = false;
+                state.commentsError = "";
+                render();
+            } else {
+                state.selectedTaskId = button.dataset.taskId;
+                await loadComments(state.selectedTaskId);
             }
         } else if (button.dataset.action === "approve-file" && isClient()) {
             button.disabled = true;
