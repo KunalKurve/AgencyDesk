@@ -70,6 +70,8 @@
         .project-item span { margin-top: .25rem; color: #738099; font-size: .8rem; }
         .content-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin: .2rem 0 1rem; }
         .task-list { display: grid; gap: .9rem; }
+        .project-task-form { margin-bottom: 1rem; }
+        .task-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-top: .8rem; }
         .project-dashboard { margin-top: 1rem; }
         .dashboard-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: .65rem; }
         .dashboard-stat { padding: .8rem; border: 1px solid #e8edf4; border-radius: .75rem; background: #fbfcfe; }
@@ -125,6 +127,8 @@
         .file-row { display: flex; align-items: center; justify-content: space-between; gap: .7rem; padding: .55rem 0; border-top: 1px solid #edf0f5; }
         .file-row:first-of-type { border-top: 0; }
         .file-name { min-width: 0; overflow-wrap: anywhere; font-size: .82rem; font-weight: 650; }
+        .file-download { min-width: 0; overflow-wrap: anywhere; color: #17684f; font-size: .82rem; font-weight: 650; }
+        .file-upload-form { display: grid; gap: .6rem; margin-top: .7rem; }
         .empty { padding: 1.5rem; border: 1px dashed #cbd5e3; border-radius: .85rem; color: #718099; background: #fff; text-align: center; }
         .notice { margin: 0 0 1rem; padding: .75rem .9rem; border-radius: .7rem; color: #235541; background: #e7f7ef; }
         .notice.error { color: #8c3232; background: #fff0ef; }
@@ -194,6 +198,11 @@
         return selectedAgency()?.role === "client_user";
     }
 
+    function isAgencyStaff() {
+        const role = selectedAgency()?.role;
+        return role === "agency_admin" || role === "agency_member";
+    }
+
     function readable(value) {
         return String(value ?? "").replaceAll("_", " ").replace(/\b\w/g, character => character.toUpperCase());
     }
@@ -208,7 +217,9 @@
         if (state.token) headers.set("Authorization", `Bearer ${state.token}`);
         if (options.agency !== false && state.agencyId) headers.set("X-Agency-Id", state.agencyId);
         let body;
-        if (options.body !== undefined) {
+        if (options.formData !== undefined) {
+            body = options.formData;
+        } else if (options.body !== undefined) {
             headers.set("Content-Type", "application/json");
             body = JSON.stringify(options.body);
         }
@@ -326,6 +337,27 @@
                                 </div>
                                 ${project ? `<span class="badge">${escapeHtml(readable(project.status))}</span>` : ""}
                             </div>
+                            ${project && isAgencyStaff() ? `
+                                <form class="subpanel project-task-form" id="new-task-form" data-project-id="${escapeHtml(project.id)}">
+                                    <h3>New task</h3>
+                                    <div class="form-row">
+                                        <label class="wide">Title<input name="title" maxlength="240" required></label>
+                                        <label>Status<select name="status">
+                                            <option value="todo">To do</option>
+                                            <option value="in_progress">In progress</option>
+                                            <option value="in_review">In review</option>
+                                            <option value="done">Done</option>
+                                        </select></label>
+                                        <label>Priority<select name="priority">
+                                            <option value="low">Low</option>
+                                            <option value="medium" selected>Medium</option>
+                                            <option value="high">High</option>
+                                            <option value="urgent">Urgent</option>
+                                        </select></label>
+                                        <label class="visibility-option wide"><input name="clientVisible" type="checkbox" checked> Visible to client</label>
+                                        <button class="button wide" type="submit">Create task</button>
+                                    </div>
+                                </form>` : ""}
                             <div class="task-list">
                                 ${state.loading ? `<div class="empty">Loading tasks…</div>` : ""}
                                 ${!state.loading && !project ? `<div class="empty">Choose a project to see its tasks.</div>` : ""}
@@ -351,20 +383,26 @@
 
     function renderTask(task) {
         const files = state.filesByTask[task.id] || [];
-        const filesPanel = isClient() ? `
-            <section class="subpanel" aria-label="Client-visible files">
-                <h4>Files for review</h4>
+        const filesPanel = `
+            <section class="subpanel" aria-label="Files for ${escapeHtml(task.title)}">
+                <h4>${isClient() ? "Files for review" : "Files"}</h4>
                 ${files.length ? files.map(file => `
                     <div class="file-row">
-                        <span class="file-name">${escapeHtml(file.filename)}</span>
-                        ${file.approvalStatus === "pending" ? `
+                        <a class="file-download" href="/files/${encodeURIComponent(file.id)}/download" data-action="download-file" data-filename="${escapeHtml(file.filename)}">${escapeHtml(file.filename)}</a>
+                        ${isClient() && file.approvalStatus === "pending" ? `
                             <span class="file-actions">
                                 <button class="button small" type="button" data-action="approve-file" data-file-id="${escapeHtml(file.id)}" data-status="approved">Approve</button>
                                 <button class="button secondary small" type="button" data-action="approve-file" data-file-id="${escapeHtml(file.id)}" data-status="changes_requested">Needs changes</button>
                             </span>` : `<span class="muted">${escapeHtml(readable(file.approvalStatus))}</span>`}
-                    </div>`).join("") : `<p class="muted">No client-visible files.</p>`}
-            </section>` : "";
-        const timePanel = !isClient() ? `
+                    </div>`).join("") : `<p class="muted">${isClient() ? "No client-visible files." : "No files attached."}</p>`}
+                ${isAgencyStaff() && state.selectedTaskId === task.id ? `
+                    <form class="file-upload-form" data-task-id="${escapeHtml(task.id)}">
+                        <label>Upload file<input name="file" type="file" accept=".pdf,.png,.jpg,.zip" required></label>
+                        <label class="visibility-option"><input name="clientVisible" type="checkbox"> Visible to client</label>
+                        <button class="button small" type="submit">Upload file</button>
+                    </form>` : ""}
+            </section>`;
+        const timePanel = isAgencyStaff() ? `
             <form class="subpanel time-form" data-task-id="${escapeHtml(task.id)}">
                 <h4>Log time</h4>
                 <div class="form-row">
@@ -374,6 +412,15 @@
                     <button class="button wide" type="submit">Save time entry</button>
                 </div>
             </form>` : "";
+        const taskControls = isAgencyStaff() ? `
+            <div class="task-controls">
+                <label>Status<select data-action="update-task-field" data-task-id="${escapeHtml(task.id)}" data-field="status" aria-label="Status for ${escapeHtml(task.title)}">
+                    ${[["todo", "To do"], ["in_progress", "In progress"], ["in_review", "In review"], ["done", "Done"]].map(([value, label]) => `<option value="${value}" ${task.status === value ? "selected" : ""}>${label}</option>`).join("")}
+                </select></label>
+                <label>Priority<select data-action="update-task-field" data-task-id="${escapeHtml(task.id)}" data-field="priority" aria-label="Priority for ${escapeHtml(task.title)}">
+                    ${[["low", "Low"], ["medium", "Medium"], ["high", "High"], ["urgent", "Urgent"]].map(([value, label]) => `<option value="${value}" ${task.priority === value ? "selected" : ""}>${label}</option>`).join("")}
+                </select></label>
+            </div>` : "";
         return `
             <article class="task-card">
                 <div class="task-title-row">
@@ -385,8 +432,9 @@
                 </div>
                 ${task.description ? `<p class="task-description">${escapeHtml(task.description)}</p>` : ""}
                 <div class="task-meta">${task.dueAt ? `Due ${escapeHtml(new Date(task.dueAt).toLocaleDateString())}` : "No due date"}</div>
+                ${taskControls}
                 <button class="button secondary small" type="button" data-action="select-task-comments" data-task-id="${escapeHtml(task.id)}">${state.selectedTaskId === task.id ? "Hide comments" : "Comments"}</button>
-                ${(timePanel || filesPanel) ? `<div class="task-actions">${timePanel}${filesPanel}</div>` : ""}
+                <div class="task-actions">${timePanel}${filesPanel}</div>
                 ${state.selectedTaskId === task.id ? renderComments(task) : ""}
             </article>`;
     }
@@ -468,16 +516,14 @@
             const tasks = await request(`/projects/${encodeURIComponent(projectId)}/tasks`);
             if (state.projectId !== projectId) return;
             state.tasks = tasks;
-            if (isClient()) {
-                const fileResults = await Promise.all(state.tasks.map(async task => {
-                    try {
-                        return [task.id, await request(`/tasks/${encodeURIComponent(task.id)}/files`)];
-                    } catch {
-                        return [task.id, []];
-                    }
-                }));
-                state.filesByTask = Object.fromEntries(fileResults);
-            }
+            const fileResults = await Promise.all(state.tasks.map(async task => {
+                try {
+                    return [task.id, await request(`/tasks/${encodeURIComponent(task.id)}/files`)];
+                } catch {
+                    return [task.id, []];
+                }
+            }));
+            state.filesByTask = Object.fromEntries(fileResults);
             if (state.projectId !== projectId) return;
             state.loading = false;
             render();
@@ -522,6 +568,22 @@
         }
     }
 
+    async function downloadFile(link) {
+        const headers = new Headers();
+        if (state.token) headers.set("Authorization", `Bearer ${state.token}`);
+        if (state.agencyId) headers.set("X-Agency-Id", state.agencyId);
+        const response = await fetch(link.href, { headers });
+        if (!response.ok) throw new Error(`Download failed (${response.status})`);
+        const url = URL.createObjectURL(await response.blob());
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = link.dataset.filename;
+        document.body.append(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
     app.addEventListener("submit", async event => {
         const form = event.target;
         if (form.id === "login-form") {
@@ -539,6 +601,54 @@
             } catch (error) {
                 showNotice(error.message, true);
                 render();
+            }
+            return;
+        }
+        if (form.id === "new-task-form") {
+            event.preventDefault();
+            const values = new FormData(form);
+            const projectId = form.dataset.projectId;
+            const agencyId = state.agencyId;
+            try {
+                const task = await request(`/projects/${encodeURIComponent(projectId)}/tasks`, {
+                    method: "POST",
+                    body: {
+                        title: values.get("title"),
+                        status: values.get("status"),
+                        priority: values.get("priority"),
+                        clientVisible: values.get("clientVisible") === "on"
+                    }
+                });
+                if (state.projectId === projectId && state.agencyId === agencyId) {
+                    state.tasks = [...state.tasks, task];
+                    showNotice("Task created.");
+                    render();
+                    loadDashboard(projectId);
+                }
+            } catch (error) {
+                showNotice(error.message, true);
+            }
+            return;
+        }
+        if (form.matches(".file-upload-form")) {
+            event.preventDefault();
+            const values = new FormData(form);
+            const clientVisible = values.get("clientVisible") === "on";
+            values.delete("clientVisible");
+            const taskId = form.dataset.taskId;
+            const agencyId = state.agencyId;
+            try {
+                const file = await request(`/tasks/${encodeURIComponent(taskId)}/files?clientVisible=${clientVisible}`, {
+                    method: "POST",
+                    formData: values
+                });
+                if (state.agencyId === agencyId && state.selectedTaskId === taskId) {
+                    state.filesByTask[taskId] = [...(state.filesByTask[taskId] || []), file];
+                    showNotice("File uploaded.");
+                    render();
+                }
+            } catch (error) {
+                showNotice(error.message, true);
             }
             return;
         }
@@ -594,6 +704,29 @@
             state.agencyId = event.target.value;
             state.notice = "";
             await loadProjects();
+            return;
+        }
+        if (event.target.matches('select[data-action="update-task-field"]')) {
+            const { taskId, field } = event.target.dataset;
+            const projectId = state.projectId;
+            const agencyId = state.agencyId;
+            const task = state.tasks.find(item => item.id === taskId);
+            if (!task || !["status", "priority"].includes(field)) return;
+            try {
+                const updatedTask = await request(`/tasks/${encodeURIComponent(taskId)}`, {
+                    method: "PATCH",
+                    body: { [field]: event.target.value }
+                });
+                if (state.projectId === projectId && state.agencyId === agencyId) {
+                    state.tasks = state.tasks.map(item => item.id === taskId ? updatedTask : item);
+                    showNotice("Task updated.");
+                    render();
+                    loadDashboard(projectId);
+                }
+            } catch (error) {
+                showNotice(error.message, true);
+                render();
+            }
         }
     });
 
@@ -605,6 +738,13 @@
             form.elements.email.value = button.dataset.email;
             form.elements.password.value = button.dataset.password;
             form.elements.email.focus();
+        } else if (button.dataset.action === "download-file") {
+            event.preventDefault();
+            try {
+                await downloadFile(button);
+            } catch (error) {
+                showNotice(error.message, true);
+            }
         } else if (button.dataset.action === "logout") {
             Object.assign(state, { token: null, agencies: [], agencyId: "", projects: [], projectId: "", tasks: [], filesByTask: {}, notice: "" });
             render();

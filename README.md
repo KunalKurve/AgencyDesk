@@ -6,10 +6,11 @@ AgencyDesk is a tenant-scoped project and task management API for agencies and t
 
 ## Current functionality
 
-- JWT login and an authenticated endpoint to list the caller's agency memberships.
-- Agency-scoped invite creation, resend, and acceptance.
-- Project listing and creation, with project visibility scoped by agency and membership role.
-- Task creation, retrieval, and updates.
+- JWT login, per-agency membership listing, and agency-scoped invite creation, resend, and acceptance.
+- Agency-scoped project listing and creation, project-member management, and role-scoped task listing, creation, retrieval, and updates.
+- Task comments with client visibility, staff time entries, and project hours scoped to the viewer.
+- Task file upload, listing, and download with client visibility and client approval or change requests.
+- Project dashboards with viewer-scoped task counts and hours.
 
 This README describes the backend routes currently implemented in this repository; it does not imply that planned features are available.
 
