@@ -11,7 +11,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -58,6 +60,19 @@ public class TimeEntryService {
         long totalMinutes = timeEntryRepository.sumMinutesByAgencyAndProject(
                 membership.getAgencyId(), projectId, clientUser);
         return totalMinutes / 60.0;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> projectDashboard(Membership membership, UUID projectId) {
+        double totalHours = projectHours(membership, projectId);
+        Map<String, Long> taskCountsByStatus = new LinkedHashMap<>();
+        for (Task.TaskStatus status : Task.TaskStatus.values()) {
+            taskCountsByStatus.put(status.name(), 0L);
+        }
+        for (Task task : taskService.list(membership, projectId, null, null, null)) {
+            taskCountsByStatus.compute(task.getStatus().name(), (status, count) -> count + 1);
+        }
+        return Map.of("taskCountsByStatus", taskCountsByStatus, "totalHours", totalHours);
     }
 
     private void requireAgencyStaff(Membership membership) {

@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -50,5 +51,12 @@ public class ProjectController {
     public double hours(@PathVariable UUID projectId,
                         @RequestAttribute(AgencyMembershipFilter.MEMBERSHIP_ATTRIBUTE) Membership membership) {
         return timeEntryService.projectHours(membership, projectId);
+    }
+
+    @GetMapping("/{projectId}/dashboard")
+    public Map<String, Object> dashboard(
+            @PathVariable UUID projectId,
+            @RequestAttribute(AgencyMembershipFilter.MEMBERSHIP_ATTRIBUTE) Membership membership) {
+        return timeEntryService.projectDashboard(membership, projectId);
     }
 }

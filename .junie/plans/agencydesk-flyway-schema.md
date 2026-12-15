@@ -80,13 +80,13 @@ Agency staff can manage permitted project work while clients see and comment onl
 - Enforce role and tenant checks in the service/repository path; define the removed-member task assignment policy in `DESIGN.md` and implement it.
 - Verify board actions, client restrictions, 404 cross-tenant behavior, and no internal-content leaks in list/search/filter/comment paths.
 
-### * Step 3: Add time tracking and file approval
+### ✓ Step 3: Add time tracking and file approval
 Task-level time and attachments support internal agency work and the client approval workflow.
 - Add time-entry and attachment API/service/repository paths and React views; keep time entries internal and apply the shared visibility model to files.
 - Implement client approval/needs-changes transitions for eligible files and reject unauthorized tenant/client updates.
 - Verify recorded duration, note, date, per-project hours, file visibility, and allowed approval transitions with automated tests.
 
-### Step 4: Deliver scoped dashboards and required submission evidence
+### * Step 4: Deliver scoped dashboards and required submission evidence
 Each project has a viewer-scoped dashboard and the repository contains the assignment’s required docs, tests, setup, and demo.
 - Add project status-count and hours reporting through the existing service/repository authorization path and React dashboard; test agency and client result sets.
 - Complete `DESIGN.md`, `README.md`, the proof tests/script, and seed fixtures; verify setup steps and the under-10-minute target.
