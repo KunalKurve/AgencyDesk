@@ -1,6 +1,7 @@
 package dev.kunal.agencydeskspring.security;
 
 import dev.kunal.agencydeskspring.entity.Membership;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -36,6 +37,8 @@ public class SecurityConfig {
                         .accessDeniedHandler((request, response, exception) ->
                                 response.setStatus(HttpServletResponse.SC_NOT_FOUND)))
                 .authorizeHttpRequests(authorize -> authorize
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers("/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/", "/index.html").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/login", "/invites/*/accept").permitAll()
                         .requestMatchers(HttpMethod.POST, "/invites", "/invites/*/resend")
