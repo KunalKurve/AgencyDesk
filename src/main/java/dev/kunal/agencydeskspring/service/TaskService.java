@@ -30,11 +30,8 @@ public class TaskService {
     @Transactional(readOnly = true)
     public List<Task> list(Membership membership, UUID projectId, Task.TaskStatus status,
                            Task.TaskPriority priority, String titleSearch) {
-        if (membership == null || (membership.getRole() != MembershipRole.agency_admin
-                && membership.getRole() != MembershipRole.agency_member)) {
-            throw notFound();
-        }
-        return taskRepository.findVisibleByAgencyAndProject(membership.getAgencyId(), projectId,
+        requireTaskReader(membership);
+        return taskRepository.findVisibleTasks(membership.getAgencyId(), projectId, null,
                 membership.getRole(), membership.getUserId(), status, priority, titleSearch);
     }
 
@@ -58,7 +55,12 @@ public class TaskService {
 
     @Transactional(readOnly = true)
     public Task get(Membership membership, UUID taskId) {
-        return findInAgency(membership, taskId);
+        requireTaskReader(membership);
+        return taskRepository.findVisibleTasks(membership.getAgencyId(), null, taskId,
+                        membership.getRole(), membership.getUserId(), null, null, null)
+                .stream()
+                .findFirst()
+                .orElseThrow(this::notFound);
     }
 
     @Transactional
@@ -85,6 +87,14 @@ public class TaskService {
         }
         return taskRepository.findByIdAndAgencyId(taskId, membership.getAgencyId())
                 .orElseThrow(this::notFound);
+    }
+
+    private void requireTaskReader(Membership membership) {
+        if (membership == null || (membership.getRole() != MembershipRole.agency_admin
+                && membership.getRole() != MembershipRole.agency_member
+                && membership.getRole() != MembershipRole.client_user)) {
+            throw notFound();
+        }
     }
 
     private ResponseStatusException notFound() {
