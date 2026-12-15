@@ -70,6 +70,11 @@
         .project-item span { margin-top: .25rem; color: #738099; font-size: .8rem; }
         .content-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin: .2rem 0 1rem; }
         .task-list { display: grid; gap: .9rem; }
+        .project-dashboard { margin-top: 1rem; }
+        .dashboard-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: .65rem; }
+        .dashboard-stat { padding: .8rem; border: 1px solid #e8edf4; border-radius: .75rem; background: #fbfcfe; }
+        .dashboard-stat span { display: block; color: #65718a; font-size: .78rem; }
+        .dashboard-stat strong { display: block; margin-top: .3rem; font-size: 1.15rem; }
         .task-card { padding: 1.1rem; }
         .task-title-row { display: flex; justify-content: space-between; gap: 1rem; }
         .task-title-row h3 { overflow-wrap: anywhere; }
@@ -154,6 +159,9 @@
         projects: [],
         projectId: "",
         tasks: [],
+        dashboard: null,
+        dashboardLoading: false,
+        dashboardError: "",
         filesByTask: {},
         loading: false,
         notice: "",
@@ -312,6 +320,17 @@
                                 ${!state.loading && project && state.tasks.length === 0 ? `<div class="empty">No tasks are visible in this project.</div>` : ""}
                                 ${state.tasks.map(task => renderTask(task)).join("")}
                             </div>
+                            <section class="panel project-dashboard" aria-labelledby="dashboard-title">
+                                <div class="content-head">
+                                    <h2 id="dashboard-title">Project dashboard</h2>
+                                </div>
+                                ${!project ? `<div class="empty">Choose a project to see its dashboard.</div>` : state.dashboardLoading ? `<div class="empty">Loading dashboard…</div>` : state.dashboardError ? `<div class="empty">${escapeHtml(state.dashboardError)}</div>` : state.dashboard ? `
+                                    <div class="dashboard-stats">
+                                        <div class="dashboard-stat"><span>Total hours</span><strong>${Number(state.dashboard.totalHours || 0).toFixed(1)}</strong></div>
+                                        ${Object.entries(state.dashboard.taskCountsByStatus || {}).map(([status, count]) => `
+                                            <div class="dashboard-stat"><span>${escapeHtml(readable(status))}</span><strong>${Number(count || 0).toLocaleString()}</strong></div>`).join("")}
+                                    </div>` : `<div class="empty">Dashboard data is unavailable.</div>`}
+                            </section>
                         </section>
                     </div>
                 </main>
@@ -368,6 +387,9 @@
         state.projects = [];
         state.tasks = [];
         state.projectId = "";
+        state.dashboard = null;
+        state.dashboardLoading = false;
+        state.dashboardError = "";
         render();
         try {
             state.projects = await request("/projects");
@@ -387,12 +409,19 @@
     }
 
     async function loadTasks() {
+        const projectId = state.projectId;
         state.loading = true;
         state.tasks = [];
+        state.dashboard = null;
+        state.dashboardLoading = Boolean(projectId);
+        state.dashboardError = "";
         state.filesByTask = {};
         render();
+        if (projectId) loadDashboard(projectId);
         try {
-            state.tasks = await request(`/projects/${encodeURIComponent(state.projectId)}/tasks`);
+            const tasks = await request(`/projects/${encodeURIComponent(projectId)}/tasks`);
+            if (state.projectId !== projectId) return;
+            state.tasks = tasks;
             if (isClient()) {
                 const fileResults = await Promise.all(state.tasks.map(async task => {
                     try {
@@ -403,12 +432,28 @@
                 }));
                 state.filesByTask = Object.fromEntries(fileResults);
             }
+            if (state.projectId !== projectId) return;
             state.loading = false;
             render();
         } catch (error) {
+            if (state.projectId !== projectId) return;
             state.loading = false;
             showNotice(error.message, true);
             render();
+        }
+    }
+
+    async function loadDashboard(projectId) {
+        try {
+            const dashboard = await request(`/projects/${encodeURIComponent(projectId)}/dashboard`);
+            if (state.projectId === projectId) state.dashboard = dashboard;
+        } catch (error) {
+            if (state.projectId === projectId) state.dashboardError = error.message;
+        } finally {
+            if (state.projectId === projectId) {
+                state.dashboardLoading = false;
+                render();
+            }
         }
     }
 
@@ -446,6 +491,7 @@
                     }
                 });
                 showNotice("Time entry saved.");
+                loadDashboard(state.projectId);
                 form.reset();
                 form.querySelector('[name="entryDate"]').value = localDateToday();
             } catch (error) {
