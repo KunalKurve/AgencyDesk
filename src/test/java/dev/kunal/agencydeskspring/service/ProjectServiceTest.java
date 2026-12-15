@@ -18,7 +18,6 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -56,14 +55,17 @@ class ProjectServiceTest {
     }
 
     @Test
-    void clientUserCannotListOrCreateProjects() {
-        Membership membership = new Membership(UUID.randomUUID(), UUID.randomUUID(), MembershipRole.client_user);
+    void clientUserCanListProjectsButCannotCreateProjects() {
+        UUID agencyId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        Membership membership = new Membership(agencyId, userId, MembershipRole.client_user);
+        when(projectRepository.findVisibleByAgencyAndMembership(agencyId, userId, false)).thenReturn(List.of());
 
-        assertNotFound(() -> projectService.list(membership));
+        assertThat(projectService.list(membership)).isEmpty();
         assertNotFound(() -> projectService.create(membership,
                 new CreateProjectRequest("Project", null, null, null, null, null)));
 
-        verify(projectRepository, never()).findVisibleByAgencyAndMembership(any(), any(), anyBoolean());
+        verify(projectRepository).findVisibleByAgencyAndMembership(agencyId, userId, false);
         verify(projectRepository, never()).save(any(Project.class));
     }
 

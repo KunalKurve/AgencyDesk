@@ -16,10 +16,27 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
             WHERE p.agency_id = :agencyId
               AND (:agencyAdmin = true OR EXISTS (
                   SELECT 1
-                  FROM public.project_members pm
-                  WHERE pm.agency_id = p.agency_id
+                  FROM public.memberships m
+                  WHERE m.agency_id = p.agency_id
+                    AND m.user_id = :userId
+                    AND m.role = 'client_user'::public.membership_role
+                    AND EXISTS (
+                        SELECT 1
+                        FROM public.client_contacts cc
+                        WHERE cc.agency_id = p.agency_id
+                          AND cc.client_id = p.client_id
+                          AND cc.user_id = :userId
+                    )
+              ) OR EXISTS (
+                  SELECT 1
+                  FROM public.memberships m
+                  JOIN public.project_members pm
+                    ON pm.agency_id = m.agency_id
+                   AND pm.user_id = m.user_id
+                  WHERE m.agency_id = p.agency_id
+                    AND m.user_id = :userId
+                    AND m.role = 'agency_member'::public.membership_role
                     AND pm.project_id = p.id
-                    AND pm.user_id = :userId
               ))
             """, nativeQuery = true)
     List<Project> findVisibleByAgencyAndMembership(@Param("agencyId") UUID agencyId,

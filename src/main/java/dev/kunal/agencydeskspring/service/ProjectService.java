@@ -28,7 +28,8 @@ public class ProjectService {
     @Transactional(readOnly = true)
     public List<ProjectResponse> list(Membership membership) {
         if (membership.getRole() != MembershipRole.agency_admin
-                && membership.getRole() != MembershipRole.agency_member) {
+                && membership.getRole() != MembershipRole.agency_member
+                && membership.getRole() != MembershipRole.client_user) {
             throw notFound();
         }
         boolean agencyAdmin = membership.getRole() == MembershipRole.agency_admin;
