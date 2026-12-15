@@ -344,8 +344,12 @@
                 <h4>Files for review</h4>
                 ${files.length ? files.map(file => `
                     <div class="file-row">
-                        <span class="file-name">${escapeHtml(file.filename)} <span class="muted">· ${escapeHtml(readable(file.approvalStatus))}</span></span>
-                        <button class="button small" type="button" data-action="approve-file" data-file-id="${escapeHtml(file.id)}">Approve</button>
+                        <span class="file-name">${escapeHtml(file.filename)}</span>
+                        ${file.approvalStatus === "pending" ? `
+                            <span class="file-actions">
+                                <button class="button small" type="button" data-action="approve-file" data-file-id="${escapeHtml(file.id)}" data-status="approved">Approve</button>
+                                <button class="button secondary small" type="button" data-action="approve-file" data-file-id="${escapeHtml(file.id)}" data-status="changes_requested">Needs changes</button>
+                            </span>` : `<span class="muted">${escapeHtml(readable(file.approvalStatus))}</span>`}
                     </div>`).join("") : `<p class="muted">No client-visible files.</p>`}
             </section>` : "";
         const timePanel = !isClient() ? `
@@ -529,9 +533,9 @@
             try {
                 await request(`/files/${encodeURIComponent(button.dataset.fileId)}/approval`, {
                     method: "POST",
-                    body: { status: "approved" }
+                    body: { status: button.dataset.status }
                 });
-                showNotice("File approved.");
+                showNotice(button.dataset.status === "approved" ? "File approved." : "Changes requested.");
                 await loadTasks();
             } catch (error) {
                 showNotice(error.message, true);
