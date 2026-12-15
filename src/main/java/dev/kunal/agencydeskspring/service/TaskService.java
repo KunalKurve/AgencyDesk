@@ -31,8 +31,10 @@ public class TaskService {
     public List<Task> list(Membership membership, UUID projectId, Task.TaskStatus status,
                            Task.TaskPriority priority, String titleSearch) {
         requireTaskReader(membership);
+        MembershipRole role = membership.getRole();
         return taskRepository.findVisibleTasks(membership.getAgencyId(), projectId, null,
-                membership.getRole(), membership.getUserId(), status, priority, titleSearch);
+                role == MembershipRole.agency_admin, role == MembershipRole.agency_member,
+                role == MembershipRole.client_user, membership.getUserId(), status, priority, titleSearch);
     }
 
     @Transactional
@@ -56,8 +58,10 @@ public class TaskService {
     @Transactional(readOnly = true)
     public Task get(Membership membership, UUID taskId) {
         requireTaskReader(membership);
+        MembershipRole role = membership.getRole();
         return taskRepository.findVisibleTasks(membership.getAgencyId(), null, taskId,
-                        membership.getRole(), membership.getUserId(), null, null, null)
+                        role == MembershipRole.agency_admin, role == MembershipRole.agency_member,
+                        role == MembershipRole.client_user, membership.getUserId(), null, null, null)
                 .stream()
                 .findFirst()
                 .orElseThrow(this::notFound);
