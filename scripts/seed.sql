@@ -57,4 +57,30 @@ VALUES
     ('00000000-0000-0000-0000-000000000404', '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000302', '00000000-0000-0000-0000-000000000101', 'Review internal margin assumptions', 'Internal-only planning.', 'todo', 'low', false, '2026-12-26 00:00:00+00')
 ON CONFLICT (id) DO NOTHING;
 
+INSERT INTO public.files (
+    id, agency_id, project_id, task_id, uploaded_by_user_id, filename, storage_key,
+    content_type, size_bytes, approval_status, is_client_visible
+)
+VALUES
+    ('00000000-0000-0000-0000-000000000501', '00000000-0000-0000-0000-000000000001',
+     '00000000-0000-0000-0000-000000000301', '00000000-0000-0000-0000-000000000401',
+     '00000000-0000-0000-0000-000000000102', 'homepage-mockup.pdf',
+     'seed/homepage-mockup.pdf', 'application/pdf', 2048, 'pending', true),
+    ('00000000-0000-0000-0000-000000000502', '00000000-0000-0000-0000-000000000001',
+     '00000000-0000-0000-0000-000000000301', '00000000-0000-0000-0000-000000000401',
+     '00000000-0000-0000-0000-000000000102', 'internal-review-notes.pdf',
+     'seed/internal-review-notes.pdf', 'application/pdf', 1024, 'pending', false)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.comments (id, agency_id, task_id, author_user_id, body, is_client_visible)
+VALUES (
+    '00000000-0000-0000-0000-000000000601',
+    '00000000-0000-0000-0000-000000000001',
+    '00000000-0000-0000-0000-000000000401',
+    '00000000-0000-0000-0000-000000000102',
+    'Internal review note: confirm the final homepage copy with the design team.',
+    false
+)
+ON CONFLICT (id) DO NOTHING;
+
 COMMIT;
