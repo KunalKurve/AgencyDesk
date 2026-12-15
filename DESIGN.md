@@ -12,4 +12,4 @@ Users are global, while memberships connect a user to an agency and hold that ag
 
 ### Invite races
 
-Concurrent invite requests can both see no pending invite, so the service locks the invite key and reuses an existing pending row. A partial unique database index enforces one pending invite per agency, email, and client; `COALESCE` makes a missing client ID participate in uniqueness. Invite acceptance locks the invite row and treats an already-accepted invite as complete.
+Two concurrent requests can both check for a pending invite and find none, so a service check alone cannot guarantee uniqueness. The service lock helps requests reuse an existing pending row, but PostgreSQL’s partial unique index is the final guard: it allows only one pending invite per agency, email, and client. `COALESCE` makes a missing client ID participate in that uniqueness rule. Invite acceptance also locks the invite row and treats an already-accepted invite as complete.

@@ -1,5 +1,7 @@
 # AgencyDesk
 
+**Loom walkthrough:** [Add Loom recording URL](https://www.loom.com/share/REPLACE_WITH_VIDEO_ID)
+
 AgencyDesk is a tenant-scoped project and task management API for agencies and their clients. Agency membership determines access; the same user can have different roles in different agencies.
 
 ## Current functionality
@@ -10,6 +12,10 @@ AgencyDesk is a tenant-scoped project and task management API for agencies and t
 - Task creation, retrieval, and updates.
 
 This README describes the backend routes currently implemented in this repository; it does not imply that planned features are available.
+
+The frontend is a single static HTML page served by Spring rather than a React app. The repository has no React build pipeline, so the static page keeps the demo dependency-free and uses same-origin `fetch` calls.
+
+Not built: client intake forms, notifications, Gantt, or CRM.
 
 ## Technology
 
@@ -50,15 +56,14 @@ After the first successful startup has applied the migration, load the optional 
 psql -h localhost -U agencydesk -d agencydesk_spring -f scripts/seed.sql
 ```
 
-All seeded users use the password `demo-password`:
+Use these four seeded email accounts to log in; all use the password `demo-password`:
 
-| Email | Agency | Role |
+| Email | Password | Agency role(s) |
 | --- | --- | --- |
-| `sam@clientco.test` | Northwind | Client user |
-| `sam@clientco.test` | Bluepeak | Agency admin |
-| `jamie@northwind.test` | Northwind | Agency admin |
-| `taylor@northwind.test` | Northwind | Agency member |
-| `morgan@bluepeak.test` | Bluepeak | Agency member |
+| `sam@clientco.test` | `demo-password` | Client user at Northwind; agency admin at Bluepeak |
+| `jamie@northwind.test` | `demo-password` | Agency admin at Northwind |
+| `taylor@northwind.test` | `demo-password` | Agency member at Northwind |
+| `morgan@bluepeak.test` | `demo-password` | Agency member at Bluepeak |
 
 The seed script is intended for local development and can be run again safely for its existing fixture IDs.
 
