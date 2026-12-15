@@ -120,6 +120,14 @@
         .login-card .brand { margin-bottom: 2rem; color: #17233b; }
         .login-card form { display: grid; gap: 1rem; margin-top: 1.4rem; }
         .muted { color: #7a8497; font-size: .82rem; }
+        .demo-logins { margin-top: 1rem; padding: .8rem; border: 1px solid #e8edf4; border-radius: .75rem; background: #fbfcfe; }
+        .demo-logins h2 { font-size: .9rem; }
+        .demo-login-list { display: grid; gap: .4rem; margin-top: .6rem; }
+        .demo-login { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .6rem; padding: .55rem .65rem; border: 1px solid #e8edf4; border-radius: .55rem; color: #34415b; background: #fff; text-align: left; }
+        .demo-login:hover { border-color: #9ce4d0; background: #effbf7; }
+        .demo-account { display: grid; gap: .15rem; min-width: 0; font-size: .72rem; }
+        .demo-account strong { overflow-wrap: anywhere; }
+        .demo-role { flex: 0 0 auto; color: #65718a; font-size: .7rem; }
         @media (max-width: 760px) {
             .topbar { align-items: flex-start; flex-direction: column; }
             .topbar-actions { width: 100%; }
@@ -226,6 +234,31 @@
                             <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
                             <button class="button" type="submit">Sign in</button>
                         </form>
+                        <section class="demo-logins" aria-labelledby="demo-logins-title">
+                            <h2 id="demo-logins-title">Demo logins</h2>
+                            <div class="demo-login-list">
+                                <button class="demo-login" type="button" data-action="fill-demo" data-email="sam@clientco.test" data-password="demo-password">
+                                    <span class="demo-account"><strong>sam@clientco.test</strong><span>Password: demo-password</span></span>
+                                    <span class="demo-role">Client · Northwind</span>
+                                </button>
+                                <button class="demo-login" type="button" data-action="fill-demo" data-email="sam@clientco.test" data-password="demo-password">
+                                    <span class="demo-account"><strong>sam@clientco.test</strong><span>Password: demo-password</span></span>
+                                    <span class="demo-role">Agency admin · Bluepeak</span>
+                                </button>
+                                <button class="demo-login" type="button" data-action="fill-demo" data-email="jamie@northwind.test" data-password="demo-password">
+                                    <span class="demo-account"><strong>jamie@northwind.test</strong><span>Password: demo-password</span></span>
+                                    <span class="demo-role">Agency admin · Northwind</span>
+                                </button>
+                                <button class="demo-login" type="button" data-action="fill-demo" data-email="taylor@northwind.test" data-password="demo-password">
+                                    <span class="demo-account"><strong>taylor@northwind.test</strong><span>Password: demo-password</span></span>
+                                    <span class="demo-role">Agency member · Northwind</span>
+                                </button>
+                                <button class="demo-login" type="button" data-action="fill-demo" data-email="morgan@bluepeak.test" data-password="demo-password">
+                                    <span class="demo-account"><strong>morgan@bluepeak.test</strong><span>Password: demo-password</span></span>
+                                    <span class="demo-role">Agency member · Bluepeak</span>
+                                </button>
+                            </div>
+                        </section>
                     </section>
                 </main>`;
             return;
@@ -432,7 +465,12 @@
     app.addEventListener("click", async event => {
         const button = event.target.closest("[data-action]");
         if (!button) return;
-        if (button.dataset.action === "logout") {
+        if (button.dataset.action === "fill-demo") {
+            const form = document.querySelector("#login-form");
+            form.elements.email.value = button.dataset.email;
+            form.elements.password.value = button.dataset.password;
+            form.elements.email.focus();
+        } else if (button.dataset.action === "logout") {
             Object.assign(state, { token: null, agencies: [], agencyId: "", projects: [], projectId: "", tasks: [], filesByTask: {}, notice: "" });
             render();
         } else if (button.dataset.action === "select-project") {
