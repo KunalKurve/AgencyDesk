@@ -395,7 +395,7 @@
                                 <button class="button secondary small" type="button" data-action="approve-file" data-file-id="${escapeHtml(file.id)}" data-status="changes_requested">Needs changes</button>
                             </span>` : `<span class="muted">${escapeHtml(readable(file.approvalStatus))}</span>`}
                     </div>`).join("") : `<p class="muted">${isClient() ? "No client-visible files." : "No files attached."}</p>`}
-                ${isAgencyStaff() && state.selectedTaskId === task.id ? `
+                ${isAgencyStaff() ? `
                     <form class="file-upload-form" data-task-id="${escapeHtml(task.id)}">
                         <label>Upload file<input name="file" type="file" accept=".pdf,.png,.jpg,.zip" required></label>
                         <label class="visibility-option"><input name="clientVisible" type="checkbox"> Visible to client</label>
@@ -642,7 +642,7 @@
                     method: "POST",
                     formData: values
                 });
-                if (state.agencyId === agencyId && state.selectedTaskId === taskId) {
+                if (state.agencyId === agencyId) {
                     state.filesByTask[taskId] = [...(state.filesByTask[taskId] || []), file];
                     showNotice("File uploaded.");
                     render();
